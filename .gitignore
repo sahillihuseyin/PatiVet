@@ -1,0 +1,25 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+
+# Local secrets & environment overrides (never commit secrets!)
+appsettings.Local.json
+secrets.json
+.env
+*.pfx
+
+# Uploaded user images (keep folder via .gitkeep)
+VetClinicSystem/wwwroot/uploads/pets/*
+!VetClinicSystem/wwwroot/uploads/pets/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
