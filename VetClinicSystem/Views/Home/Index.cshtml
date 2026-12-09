@@ -1,0 +1,158 @@
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<section class="hero-banner mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-white text-dark mb-3 px-3 py-2 rounded-pill fw-semibold">
+                <i class="bi bi-cpu me-1 text-success"></i>MCP Yapay Zekâ Destekli Veteriner Sistemi
+            </span>
+            <h1 class="display-5 fw-bold mb-3">Evcil Dostlarınız İçin Modern Randevu ve Sağlık Takibi</h1>
+            <p class="lead opacity-90 mb-4">
+                Veteriner kliniklerimizi, uzman hekimlerimizi ve sunulan hizmetleri inceleyin; evcil hayvanlarınızın aşı takvimini
+                ve muayene geçmişini tek yerden güvenle yönetin.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Appointments" asp-action="Create" class="btn btn-light btn-lg fw-semibold px-4">
+                        <i class="bi bi-calendar-plus me-2"></i>Randevu Al
+                    </a>
+                    <a asp-controller="Pets" asp-action="Index" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-stars me-2"></i>Evcil Hayvanlarım
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-light btn-lg fw-semibold px-4">
+                        <i class="bi bi-person-plus me-2"></i>Hemen Üye Ol
+                    </a>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white bg-opacity-10 rounded-4 p-4 border border-white border-opacity-25">
+                <div class="row text-center g-3">
+                    <div class="col-4">
+                        <div class="fs-2 fw-bold">@Model.ClinicCount</div>
+                        <div class="small opacity-90">Klinik</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-2 fw-bold">@Model.VeterinarianCount</div>
+                        <div class="small opacity-90">Uzman Hekim</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-2 fw-bold">@Model.ServiceCount</div>
+                        <div class="small opacity-90">Hizmet</div>
+                    </div>
+                </div>
+                <hr class="border-white border-opacity-25 my-3" />
+                <div class="small">
+                    <i class="bi bi-chat-dots-fill me-1"></i>
+                    <strong>Yapay Zekâ Asistanı (MCP):</strong>
+                    <em>"Pamuk'un bir sonraki aşısı ne zaman?"</em> diye sorun, yanıt doğrudan veritabanından gelsin!
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold mb-0"><i class="bi bi-hospital text-success me-2"></i>Kliniklerimiz</h2>
+        <a asp-controller="Clinics" asp-action="Index" class="btn btn-sm btn-outline-vet">Tüm Klinikler</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var clinic in Model.Clinics)
+        {
+            <div class="col-md-6">
+                <div class="card card-hover h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title fw-bold mb-0">@clinic.Name</h5>
+                            <span class="badge badge-soft-teal">@clinic.OpeningTime.ToString(@"hh\:mm") - @clinic.ClosingTime.ToString(@"hh\:mm")</span>
+                        </div>
+                        <p class="text-muted small mb-2">@clinic.Description</p>
+                        <div class="small text-secondary mb-1"><i class="bi bi-geo-alt me-1"></i>@clinic.Address</div>
+                        <div class="small text-secondary mb-3"><i class="bi bi-telephone me-1"></i>@clinic.Phone &middot; @clinic.WorkingDays</div>
+                        <a asp-controller="Clinics" asp-action="Details" asp-route-id="@clinic.Id" class="btn btn-sm btn-outline-vet">
+                            Detaylar &amp; Hizmetler
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold mb-0"><i class="bi bi-clipboard2-pulse text-success me-2"></i>Öne Çıkan Hizmetler</h2>
+        <a asp-controller="ClinicServices" asp-action="Index" class="btn btn-sm btn-outline-vet">Tüm Hizmetler</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var svc in Model.FeaturedServices)
+        {
+            <div class="col-md-4">
+                <div class="card card-hover h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-light text-dark border">@svc.Category</span>
+                            <span class="fw-bold text-success">@svc.Price.ToString("N0") ₺</span>
+                        </div>
+                        <h6 class="fw-bold">@svc.Name</h6>
+                        <p class="text-muted small flex-grow-1">@svc.Description</p>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                            <span class="text-secondary"><i class="bi bi-clock me-1"></i>@svc.DurationMinutes dk</span>
+                            <a asp-controller="Appointments" asp-action="Create" asp-route-serviceId="@svc.Id" class="text-decoration-none fw-semibold text-success">
+                                Randevu Al <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 fw-bold mb-0"><i class="bi bi-person-badge text-success me-2"></i>Veteriner Hekimlerimiz</h2>
+        <a asp-controller="Veterinarians" asp-action="Index" class="btn btn-sm btn-outline-vet">Tüm Hekimler</a>
+    </div>
+    <div class="row g-3">
+        @foreach (var vet in Model.Veterinarians)
+        {
+            <div class="col-md-4">
+                <div class="card card-hover h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="pet-placeholder">
+                                <i class="bi bi-person-heart"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0">@vet.Title @vet.FullName</h6>
+                                <small class="text-muted">@vet.Clinic?.Name</small>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            @foreach (var spec in vet.Specializations.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                <span class="badge badge-soft-teal me-1 mb-1">@spec</span>
+                            }
+                        </div>
+                        <p class="small text-muted mb-3">@vet.Biography</p>
+                        <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-secondary">
+                            Müsaitlik &amp; Profil
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,84 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="row justify-content-center g-4">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-heart-pulse-fill text-success fs-1"></i>
+                    <h1 class="h4 fw-bold mt-2">Sisteme Giriş Yap</h1>
+                    <p class="text-muted small mb-0">Randevu, evcil hayvan ve aşı takibi için oturum açın.</p>
+                </div>
+
+                <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" placeholder="ornek@email.com" autocomplete="username" />
+                        <span asp-validation-for="Email"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="Password"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-vet w-100 py-2 fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
+                    </button>
+                </form>
+
+                <hr class="my-4" />
+                <div class="text-center small">
+                    Hesabınız yok mu?
+                    <a asp-action="Register" class="fw-semibold text-success text-decoration-none">Hemen Üye Olun</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card bg-light border-0 h-100">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-success me-2"></i>Demo Hesap Bilgileri</h5>
+                <p class="small text-muted">Sistemi tüm rollerle test edebilmek için hazır kullanıcılar (tüm şifreler: <code>sau</code>):</p>
+                <ul class="list-group list-group-flush rounded-3 border small">
+                    <li class="list-group-item">
+                        <span class="badge bg-danger me-1">Admin</span>
+                        <code>b241200063@sakarya.edu.tr</code>
+                        <div class="text-muted">Tüm klinikler, hizmetler, hekimler, raporlar ve randevu yönetimi</div>
+                    </li>
+                    <li class="list-group-item">
+                        <span class="badge bg-primary me-1">Veteriner</span>
+                        <code>dr.ayse@pativet.local</code>
+                        <div class="text-muted">Kendi randevularını onaylar/reddeder, muayene notu ve aşı kaydı girer</div>
+                    </li>
+                    <li class="list-group-item">
+                        <span class="badge bg-success me-1">Üye</span>
+                        <code>ahmet.yilmaz@example.com</code>
+                        <div class="text-muted">Evcil hayvanları: <strong>Pamuk</strong> (Kedi), <strong>Karabaş</strong> (Köpek)</div>
+                    </li>
+                    <li class="list-group-item">
+                        <span class="badge bg-success me-1">Üye</span>
+                        <code>elif.demir@example.com</code>
+                        <div class="text-muted">Evcil hayvanları: <strong>Limon</strong> (Kuş), <strong>Boncuk</strong> (Kedi) — IDOR testi için</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
