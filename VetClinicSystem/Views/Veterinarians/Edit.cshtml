@@ -1,0 +1,26 @@
+@model VeterinarianFormViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekim Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-pencil-square text-primary me-2"></i>Veteriner Hekim Bilgilerini Düzenle</div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <partial name="_FormFields" model="Model" />
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-vet">Güncelle</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

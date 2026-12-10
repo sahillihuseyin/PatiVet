@@ -1,0 +1,56 @@
+@model List<Clinic>
+@{
+    ViewData["Title"] = "Veteriner Klinikleri";
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-hospital text-success me-2"></i>Veteriner Klinikleri</h1>
+        <p class="text-muted mb-0">Kliniklerimizin çalışma saatleri, iletişim bilgileri ve sunduğu hizmetler.</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-vet">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Klinik Ekle
+        </a>
+    }
+</div>
+
+<div class="row g-4">
+    @foreach (var clinic in Model)
+    {
+        <div class="col-md-6">
+            <div class="card card-hover h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="fw-bold mb-0">@clinic.Name</h5>
+                        @if (clinic.IsActive)
+                        {
+                            <span class="badge bg-success">Aktif</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Pasif</span>
+                        }
+                    </div>
+                    <p class="text-muted small mb-3">@clinic.Description</p>
+                    <ul class="list-unstyled small text-secondary mb-3">
+                        <li class="mb-1"><i class="bi bi-geo-alt text-success me-2"></i>@clinic.Address</li>
+                        <li class="mb-1"><i class="bi bi-telephone text-success me-2"></i>@clinic.Phone</li>
+                        <li class="mb-1"><i class="bi bi-clock text-success me-2"></i>@clinic.WorkingDays (@clinic.OpeningTime.ToString(@"hh\:mm") - @clinic.ClosingTime.ToString(@"hh\:mm"))</li>
+                        <li><i class="bi bi-clipboard2-pulse text-success me-2"></i>@clinic.Services.Count Hizmet &middot; @clinic.Veterinarians.Count Hekim</li>
+                    </ul>
+                    <div class="mt-auto d-flex flex-wrap gap-2">
+                        <a asp-action="Details" asp-route-id="@clinic.Id" class="btn btn-sm btn-outline-vet">Detaylar</a>
+                        @if (isAdmin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@clinic.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@clinic.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

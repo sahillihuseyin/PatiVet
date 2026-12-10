@@ -1,0 +1,153 @@
+@model VeterinarianFormViewModel
+@{
+    var allServices = ViewBag.AllServices as List<ClinicService> ?? [];
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <label asp-for="Title" class="form-label fw-semibold"></label>
+        <input asp-for="Title" class="form-control" placeholder="Uzm. Vet. Hek." />
+        <span asp-validation-for="Title"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="FullName" class="form-label fw-semibold"></label>
+        <input asp-for="FullName" class="form-control" />
+        <span asp-validation-for="FullName"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="LicenseNumber" class="form-label fw-semibold"></label>
+        <input asp-for="LicenseNumber" class="form-control" placeholder="TR-54-XXXX" />
+        <span asp-validation-for="LicenseNumber"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="ClinicId" class="form-label fw-semibold"></label>
+        <select asp-for="ClinicId" asp-items="ViewBag.ClinicList" class="form-select" id="vetClinicSelect">
+            <option value="">-- Klinik Seçiniz --</option>
+        </select>
+        <span asp-validation-for="ClinicId"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="UserId" class="form-label fw-semibold"></label>
+        <select asp-for="UserId" asp-items="ViewBag.VetUserList" class="form-select">
+            <option value="">-- Mevcut Kullanıcı Bağla (Opsiyonel) --</option>
+        </select>
+        <span asp-validation-for="UserId"></span>
+    </div>
+</div>
+
+@if (Model.Id == 0)
+{
+    <div class="bg-light border rounded-3 p-3 mb-3">
+        <div class="small fw-semibold mb-2">Veya Yeni Veteriner Giriş Hesabı Oluştur (Opsiyonel)</div>
+        <div class="row g-2">
+            <div class="col-md-6">
+                <input asp-for="NewAccountEmail" class="form-control form-control-sm" placeholder="hekim@pativet.local" />
+                <span asp-validation-for="NewAccountEmail"></span>
+            </div>
+            <div class="col-md-6">
+                <input asp-for="NewAccountPassword" class="form-control form-control-sm" placeholder="Şifre (örn: sau)" />
+                <span asp-validation-for="NewAccountPassword"></span>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="mb-3">
+    <label asp-for="Specializations" class="form-label fw-semibold"></label>
+    <input asp-for="Specializations" class="form-control" placeholder="Küçük Hayvan, Cerrahi, Dermatoloji" />
+    <span asp-validation-for="Specializations"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Biography" class="form-label fw-semibold"></label>
+    <textarea asp-for="Biography" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Biography"></span>
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold">Verebildiği Hizmetler</label>
+    <div class="border rounded-3 p-3 bg-light">
+        <div class="row g-2" id="servicesCheckboxList">
+            @foreach (var svc in allServices)
+            {
+                var isChecked = Model.SelectedServiceIds.Contains(svc.Id);
+                <div class="col-md-6 service-option" data-clinic-id="@svc.ClinicId">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@svc.Id" id="svc_@svc.Id" @(isChecked ? "checked" : "") />
+                        <label class="form-check-label small" for="svc_@svc.Id">
+                            <strong>@svc.Name</strong> <span class="text-muted">(@svc.Clinic?.Name &middot; @svc.DurationMinutes dk)</span>
+                        </label>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="form-text">Not: Yalnızca hekimin görev yaptığı kliniğe ait seçili hizmetler kaydedilir.</div>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-semibold">Haftalık Müsaitlik Saatleri</label>
+    <div class="table-responsive border rounded-3">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Gün</th>
+                    <th>Müsait</th>
+                    <th>Başlangıç</th>
+                    <th>Bitiş</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Availabilities.Count; i++)
+                {
+                    <tr>
+                        <td class="fw-semibold">
+                            <input type="hidden" asp-for="Availabilities[i].DayOfWeek" />
+                            <input type="hidden" asp-for="Availabilities[i].DayName" />
+                            @Model.Availabilities[i].DayName
+                        </td>
+                        <td>
+                            <input asp-for="Availabilities[i].IsAvailable" class="form-check-input" />
+                        </td>
+                        <td>
+                            <input asp-for="Availabilities[i].StartTime" type="time" class="form-control form-control-sm" />
+                        </td>
+                        <td>
+                            <input asp-for="Availabilities[i].EndTime" type="time" class="form-control form-control-sm" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="form-check mb-4">
+    <input asp-for="IsActive" class="form-check-input" />
+    <label asp-for="IsActive" class="form-check-label"></label>
+</div>
+
+<script>
+    (function () {
+        const clinicSelect = document.getElementById('vetClinicSelect');
+        if (!clinicSelect) return;
+        function filterServicesByClinic() {
+            const selected = clinicSelect.value;
+            document.querySelectorAll('.service-option').forEach(el => {
+                const match = !selected || el.dataset.clinicId === selected;
+                el.style.display = match ? '' : 'none';
+                if (!match) {
+                    const cb = el.querySelector('input[type="checkbox"]');
+                    if (cb) cb.checked = false;
+                }
+            });
+        }
+        clinicSelect.addEventListener('change', filterServicesByClinic);
+        filterServicesByClinic();
+    })();
+</script>

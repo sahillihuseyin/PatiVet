@@ -1,0 +1,87 @@
+@model Clinic
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">@Model.Address</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole(RoleNames.Admin))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Tüm Klinikler</a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">Klinik Bilgileri</div>
+            <div class="card-body">
+                <p class="text-muted">@Model.Description</p>
+                <dl class="row mb-0 small">
+                    <dt class="col-4">Telefon</dt>
+                    <dd class="col-8">@Model.Phone</dd>
+                    <dt class="col-4">E-Posta</dt>
+                    <dd class="col-8">@(Model.Email ?? "-")</dd>
+                    <dt class="col-4">Günler</dt>
+                    <dd class="col-8">@Model.WorkingDays</dd>
+                    <dt class="col-4">Saatler</dt>
+                    <dd class="col-8">@Model.OpeningTime.ToString(@"hh\:mm") - @Model.ClosingTime.ToString(@"hh\:mm")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">Bu Klinikte Görev Yapan Hekimler (@Model.Veterinarians.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var vet in Model.Veterinarians)
+                {
+                    <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@vet.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">@vet.Title @vet.FullName</div>
+                            <small class="text-muted">@vet.Specializations</small>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white fw-bold">Sunulan Hizmetler (@Model.Services.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Hizmet</th>
+                    <th>Kategori</th>
+                    <th>Süre</th>
+                    <th>Ücret</th>
+                    <th class="text-end">Randevu</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var svc in Model.Services)
+                {
+                    <tr>
+                        <td class="fw-semibold">@svc.Name</td>
+                        <td><span class="badge bg-light text-dark border">@svc.Category</span></td>
+                        <td>@svc.DurationMinutes dk</td>
+                        <td class="fw-bold text-success">@svc.Price.ToString("N0") ₺</td>
+                        <td class="text-end">
+                            <a asp-controller="Appointments" asp-action="Create" asp-route-serviceId="@svc.Id" class="btn btn-sm btn-vet">Randevu Al</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

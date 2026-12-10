@@ -1,0 +1,76 @@
+@model List<ClinicService>
+@{
+    ViewData["Title"] = "Hizmetler";
+    var clinics = ViewBag.Clinics as List<Clinic> ?? [];
+    int? selectedClinicId = ViewBag.SelectedClinicId;
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-clipboard2-pulse text-success me-2"></i>Klinik Hizmetleri</h1>
+        <p class="text-muted mb-0">Muayene, aşı, cerrahi, diş bakımı ve tıraş hizmetlerinin süre ve ücretleri.</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (isAdmin)
+        {
+            <a asp-action="Create" class="btn btn-vet"><i class="bi bi-plus-lg me-1"></i>Yeni Hizmet</a>
+        }
+    </div>
+</div>
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="Index" class="btn btn-sm @(selectedClinicId is null ? "btn-vet" : "btn-outline-secondary")">Tüm Klinikler</a>
+    @foreach (var c in clinics)
+    {
+        <a asp-action="Index" asp-route-clinicId="@c.Id" class="btn btn-sm @(selectedClinicId == c.Id ? "btn-vet" : "btn-outline-secondary")">@c.Name</a>
+    }
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Hizmet</th>
+                    <th>Klinik</th>
+                    <th>Kategori</th>
+                    <th>Süre</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var svc in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@svc.Name</div>
+                            <small class="text-muted">@svc.Description</small>
+                        </td>
+                        <td class="small">@svc.Clinic?.Name</td>
+                        <td><span class="badge bg-light text-dark border">@svc.Category</span></td>
+                        <td><i class="bi bi-clock me-1 text-muted"></i>@svc.DurationMinutes dk</td>
+                        <td class="fw-bold text-success">@svc.Price.ToString("N0") ₺</td>
+                        <td>
+                            <span class="badge @(svc.IsActive ? "bg-success" : "bg-secondary")">@(svc.IsActive ? "Aktif" : "Pasif")</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@svc.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                            @if (svc.IsActive)
+                            {
+                                <a asp-controller="Appointments" asp-action="Create" asp-route-serviceId="@svc.Id" class="btn btn-sm btn-vet">Randevu Al</a>
+                            }
+                            @if (isAdmin)
+                            {
+                                <a asp-action="Edit" asp-route-id="@svc.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@svc.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

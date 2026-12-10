@@ -1,0 +1,48 @@
+@model ClinicService
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">@Model.Clinic?.Name &middot; @Model.Category</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Appointments" asp-action="Create" asp-route-serviceId="@Model.Id" class="btn btn-vet">Randevu Al</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Hizmet Detayları</div>
+            <div class="card-body">
+                <p>@Model.Description</p>
+                <dl class="row mb-0">
+                    <dt class="col-5 text-muted">Süre</dt>
+                    <dd class="col-7 fw-semibold">@Model.DurationMinutes dakika</dd>
+                    <dt class="col-5 text-muted">Ücret</dt>
+                    <dd class="col-7 fw-bold text-success">@Model.Price.ToString("N0") ₺</dd>
+                    <dt class="col-5 text-muted">Klinik</dt>
+                    <dd class="col-7">@Model.Clinic?.Name</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Bu Hizmeti Veren Hekimler</div>
+            <div class="list-group list-group-flush">
+                @foreach (var vs in Model.VeterinarianServices.Where(x => x.Veterinarian != null))
+                {
+                    <a asp-controller="Veterinarians" asp-action="Details" asp-route-id="@vs.VeterinarianId" class="list-group-item list-group-item-action">
+                        <div class="fw-semibold">@vs.Veterinarian!.Title @vs.Veterinarian.FullName</div>
+                        <small class="text-muted">@vs.Veterinarian.Specializations</small>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

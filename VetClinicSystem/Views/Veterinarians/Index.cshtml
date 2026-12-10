@@ -1,0 +1,75 @@
+@model List<Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+    var clinics = ViewBag.Clinics as List<Clinic> ?? [];
+    int? selectedClinicId = ViewBag.SelectedClinicId;
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-person-badge text-success me-2"></i>Veteriner Hekimler</h1>
+        <p class="text-muted mb-0">Uzmanlık alanları, verebildikleri hizmetler ve haftalık müsaitlik saatleri.</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-vet"><i class="bi bi-person-plus me-1"></i>Yeni Hekim Ekle</a>
+    }
+</div>
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="Index" class="btn btn-sm @(selectedClinicId is null ? "btn-vet" : "btn-outline-secondary")">Tüm Klinikler</a>
+    @foreach (var c in clinics)
+    {
+        <a asp-action="Index" asp-route-clinicId="@c.Id" class="btn btn-sm @(selectedClinicId == c.Id ? "btn-vet" : "btn-outline-secondary")">@c.Name</a>
+    }
+</div>
+
+<div class="row g-4">
+    @foreach (var vet in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-hover h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h5 class="fw-bold mb-0">@vet.Title @vet.FullName</h5>
+                            <small class="text-muted">@vet.Clinic?.Name</small>
+                        </div>
+                        <span class="badge @(vet.IsActive ? "bg-success" : "bg-secondary")">@(vet.IsActive ? "Aktif" : "Pasif")</span>
+                    </div>
+
+                    <div class="mb-2">
+                        @foreach (var spec in vet.Specializations.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <span class="badge badge-soft-teal me-1 mb-1">@spec</span>
+                        }
+                    </div>
+
+                    <p class="small text-muted mb-3">@vet.Biography</p>
+
+                    <div class="small mb-3">
+                        <div class="fw-semibold text-secondary mb-1">Verdiği Hizmetler:</div>
+                        @if (vet.VeterinarianServices.Any())
+                        {
+                            <span>@string.Join(", ", vet.VeterinarianServices.Where(vs => vs.ClinicService != null).Select(vs => vs.ClinicService!.Name))</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Tanımlanmamış</span>
+                        }
+                    </div>
+
+                    <div class="mt-auto d-flex flex-wrap gap-2 pt-2 border-top">
+                        <a asp-action="Details" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-vet">Müsaitlik &amp; Detay</a>
+                        @if (isAdmin)
+                        {
+                            <a asp-action="Edit" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <a asp-action="Delete" asp-route-id="@vet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

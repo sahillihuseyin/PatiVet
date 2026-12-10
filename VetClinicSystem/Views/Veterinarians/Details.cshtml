@@ -1,0 +1,90 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = $"{Model.Title} {Model.FullName}";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@Model.Title @Model.FullName</h1>
+        <p class="text-muted mb-0">@Model.Clinic?.Name &middot; Diploma No: @(Model.LicenseNumber ?? "-")</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole(RoleNames.Admin))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Tüm Hekimler</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card mb-4">
+            <div class="card-header bg-white fw-bold">Uzmanlık ve Profil</div>
+            <div class="card-body">
+                <div class="mb-3">
+                    @foreach (var spec in Model.Specializations.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <span class="badge badge-soft-teal me-1 mb-1">@spec</span>
+                    }
+                </div>
+                <p class="text-muted mb-0">@Model.Biography</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-white fw-bold">Verebildiği Hizmetler</div>
+            <div class="list-group list-group-flush">
+                @foreach (var vs in Model.VeterinarianServices.Where(x => x.ClinicService != null))
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">@vs.ClinicService!.Name</div>
+                            <small class="text-muted">@vs.ClinicService.DurationMinutes dk &middot; @vs.ClinicService.Price.ToString("N0") ₺</small>
+                        </div>
+                        <a asp-controller="Appointments" asp-action="Create" asp-route-serviceId="@vs.ClinicServiceId" class="btn btn-sm btn-vet">Randevu Al</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-calendar-week text-success me-2"></i>Haftalık Müsaitlik Saatleri</div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Gün</th>
+                            <th>Durum</th>
+                            <th>Çalışma Aralığı</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var day in TurkishHelper.OrderedWeekDays)
+                        {
+                            var slot = Model.Availabilities.FirstOrDefault(a => a.DayOfWeek == day && a.IsAvailable);
+                            <tr>
+                                <td class="fw-semibold">@TurkishHelper.GetDayName(day)</td>
+                                <td>
+                                    @if (slot is not null)
+                                    {
+                                        <span class="badge bg-success">Müsait</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-muted border">Çalışmıyor</span>
+                                    }
+                                </td>
+                                <td>
+                                    @(slot is not null ? $"{slot.StartTime:hh\\:mm} - {slot.EndTime:hh\\:mm}" : "-")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
