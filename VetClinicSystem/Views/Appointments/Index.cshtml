@@ -1,0 +1,105 @@
+@model List<Appointment>
+@{
+    ViewData["Title"] = "Randevular";
+    AppointmentStatus? selectedStatus = ViewBag.SelectedStatus;
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var isVet = User.IsInRole(RoleNames.Veterinarian);
+    var isVetOnly = isVet && !isAdmin;
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-calendar-check text-success me-2"></i>Randevular</h1>
+        <p class="text-muted mb-0">
+            @if (isAdmin) { <text>Sistemdeki tüm randevuları görüntüleyebilir, onaylayabilir veya yönetebilirsiniz.</text> }
+            else if (isVet) { <text>Size atanan randevuları onaylayabilir, reddedebilir ve muayene notu girebilirsiniz.</text> }
+            else { <text>Evcil hayvanlarınızın yaklaşan ve geçmiş randevuları.</text> }
+        </p>
+    </div>
+    @if (!isVetOnly)
+    {
+        <a asp-action="Create" class="btn btn-vet">
+            <i class="bi bi-calendar-plus me-1"></i>Yeni Randevu Al
+        </a>
+    }
+</div>
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="Index" class="btn btn-sm @(selectedStatus is null ? "btn-vet" : "btn-outline-secondary")">Tümü</a>
+    @foreach (AppointmentStatus st in Enum.GetValues<AppointmentStatus>())
+    {
+        <a asp-action="Index" asp-route-status="@st" class="btn btn-sm @(selectedStatus == st ? "btn-vet" : "btn-outline-secondary")">
+            @TurkishHelper.GetStatusText(st)
+        </a>
+    }
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Evcil Hayvan</th>
+                    <th>Hizmet &amp; Klinik</th>
+                    <th>Hekim</th>
+                    <th>Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center py-4 text-muted">Kayıtlı randevu bulunamadı.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@item.AppointmentDate.ToString("dd.MM.yyyy")</div>
+                                <small class="text-muted">@item.StartTime.ToString(@"hh\:mm") - @item.EndTime.ToString(@"hh\:mm") (@item.DurationMinutes dk)</small>
+                            </td>
+                            <td>
+                                <a asp-controller="Pets" asp-action="Details" asp-route-id="@item.PetId" class="fw-semibold text-decoration-none">@item.Pet?.Name</a>
+                                <div class="small text-muted">@item.Pet?.Owner?.FullName</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@item.ClinicService?.Name</div>
+                                <small class="text-muted">@item.ClinicService?.Clinic?.Name</small>
+                            </td>
+                            <td class="small">@item.Veterinarian?.Title @item.Veterinarian?.FullName</td>
+                            <td class="fw-semibold text-success">@item.Price.ToString("N0") ₺</td>
+                            <td>
+                                <span class="badge @TurkishHelper.GetStatusBadgeClass(item.Status)">
+                                    @TurkishHelper.GetStatusText(item.Status)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-vet">Detay</a>
+                                @if ((isAdmin || isVet) && item.Status == AppointmentStatus.Pending)
+                                {
+                                    <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success" title="Onayla"><i class="bi bi-check-lg"></i></button>
+                                    </form>
+                                }
+                                @if ((isAdmin || isVet) && item.Status == AppointmentStatus.Approved)
+                                {
+                                    <a asp-action="Complete" asp-route-id="@item.Id" class="btn btn-sm btn-primary" title="Muayene Notu &amp; Tamamla">
+                                        <i class="bi bi-clipboard2-check"></i>
+                                    </a>
+                                }
+                                @if (!isVetOnly && item.Status is AppointmentStatus.Pending or AppointmentStatus.Approved)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

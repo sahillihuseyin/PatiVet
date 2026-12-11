@@ -1,0 +1,79 @@
+@model List<Pet>
+@{
+    ViewData["Title"] = User.IsInRole(RoleNames.Member) ? "Evcil Hayvanlarım" : "Evcil Hayvanlar";
+    var isVetOnly = User.IsInRole(RoleNames.Veterinarian) && !User.IsInRole(RoleNames.Admin);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-stars text-success me-2"></i>@ViewData["Title"]</h1>
+        <p class="text-muted mb-0">Kayıtlı evcil hayvanların sağlık profilleri, aşı geçmişleri ve randevuları.</p>
+    </div>
+    @if (!isVetOnly)
+    {
+        <a asp-action="Create" class="btn btn-vet">
+            <i class="bi bi-plus-lg me-1"></i>Yeni Evcil Hayvan Ekle
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card text-center py-5">
+        <div class="card-body">
+            <i class="bi bi-heart fs-1 text-muted"></i>
+            <h5 class="mt-3 fw-bold">Henüz kayıtlı evcil hayvanınız yok</h5>
+            <p class="text-muted">İlk evcil hayvanınızı ekleyerek aşı takibi yapabilir ve çevrimiçi randevu alabilirsiniz.</p>
+            <a asp-action="Create" class="btn btn-vet">Evcil Hayvan Ekle</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        @foreach (var pet in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-hover h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            @if (!string.IsNullOrWhiteSpace(pet.PhotoPath))
+                            {
+                                <img src="@pet.PhotoPath" alt="@pet.Name" class="pet-avatar" />
+                            }
+                            else
+                            {
+                                <div class="pet-placeholder">@pet.Name.Substring(0, 1).ToUpper()</div>
+                            }
+                            <div>
+                                <h5 class="fw-bold mb-0">@pet.Name</h5>
+                                <small class="text-muted">@pet.Species &middot; @pet.Breed</small>
+                                @if (!User.IsInRole(RoleNames.Member))
+                                {
+                                    <div class="small text-secondary"><i class="bi bi-person me-1"></i>@pet.Owner?.FullName</div>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="row g-2 small text-secondary mb-3">
+                            <div class="col-6"><i class="bi bi-cake2 me-1 text-success"></i>@pet.BirthDate.ToString("dd.MM.yyyy")</div>
+                            <div class="col-6"><i class="bi bi-speedometer me-1 text-success"></i>@pet.WeightKg kg</div>
+                            <div class="col-6"><i class="bi bi-shield-plus me-1 text-success"></i>@pet.Vaccinations.Count Aşı Kaydı</div>
+                            <div class="col-6"><i class="bi bi-calendar-check me-1 text-success"></i>@pet.Appointments.Count Randevu</div>
+                        </div>
+
+                        <div class="mt-auto d-flex flex-wrap gap-2 pt-2 border-top">
+                            <a asp-action="Details" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-vet">Sağlık Kartı</a>
+                            @if (!isVetOnly)
+                            {
+                                <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@pet.Id" class="btn btn-sm btn-vet">Randevu Al</a>
+                                <a asp-action="Edit" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@pet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,20 @@
+@model VaccinationRecord
+@{
+    ViewData["Title"] = "Aşı Kaydı Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white fw-bold">Aşı Kaydı Silme Onayı</div>
+            <div class="card-body">
+                <p><strong>@Model.Pet?.Name</strong> için <strong>@Model.VaccineName</strong> (@Model.AdministeredDate.ToString("dd.MM.yyyy")) kaydını silmek istediğinize emin misiniz?</p>
+                <form asp-action="Delete" method="post" class="d-flex gap-2">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

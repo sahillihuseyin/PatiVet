@@ -1,0 +1,87 @@
+@model List<VaccinationRecord>
+@{
+    ViewData["Title"] = "Aşı Kayıtları";
+    var pets = ViewBag.Pets as List<Pet> ?? [];
+    int? selectedPetId = ViewBag.SelectedPetId;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-shield-plus text-success me-2"></i>Aşı Kayıtları ve Takvimi</h1>
+        <p class="text-muted mb-0">Evcil hayvanların yapılan aşı geçmişi ve bir sonraki doz tarihleri.</p>
+    </div>
+    <a asp-action="Create" asp-route-petId="@selectedPetId" class="btn btn-vet">
+        <i class="bi bi-plus-lg me-1"></i>Yeni Aşı Kaydı
+    </a>
+</div>
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="Index" class="btn btn-sm @(selectedPetId is null ? "btn-vet" : "btn-outline-secondary")">Tüm Evcil Hayvanlar</a>
+    @foreach (var pet in pets)
+    {
+        <a asp-action="Index" asp-route-petId="@pet.Id" class="btn btn-sm @(selectedPetId == pet.Id ? "btn-vet" : "btn-outline-secondary")">@pet.Name (@pet.Species)</a>
+    }
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Evcil Hayvan</th>
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Sonraki Doz</th>
+                    <th>Hekim</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center py-4 text-muted">Kayıtlı aşı bilgisi bulunmamaktadır.</td></tr>
+                }
+                else
+                {
+                    @foreach (var rec in Model)
+                    {
+                        var daysLeft = rec.NextDueDate.HasValue ? rec.NextDueDate.Value.DayNumber - today.DayNumber : (int?)null;
+                        <tr>
+                            <td>
+                                <a asp-controller="Pets" asp-action="Details" asp-route-id="@rec.PetId" class="fw-semibold text-decoration-none">@rec.Pet?.Name</a>
+                                <div class="small text-muted">@rec.Pet?.Species</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@rec.VaccineName</div>
+                                @if (!string.IsNullOrWhiteSpace(rec.Notes))
+                                {
+                                    <small class="text-muted">@rec.Notes</small>
+                                }
+                            </td>
+                            <td>@rec.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @if (rec.NextDueDate.HasValue)
+                                {
+                                    <span class="badge @(daysLeft < 0 ? "bg-danger" : (daysLeft <= 30 ? "bg-warning text-dark" : "bg-info text-dark"))">
+                                        @rec.NextDueDate.Value.ToString("dd.MM.yyyy")
+                                        @(daysLeft < 0 ? "(Gecikti)" : $"({daysLeft} gün)")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td class="small">@(rec.Veterinarian != null ? $"{rec.Veterinarian.Title} {rec.Veterinarian.FullName}" : "-")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Edit" asp-route-id="@rec.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                <a asp-action="Delete" asp-route-id="@rec.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,148 @@
+@model Pet
+@{
+    ViewData["Title"] = $"{Model.Name} - Sağlık Kartı";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var isVetOnly = User.IsInRole(RoleNames.Veterinarian) && !User.IsInRole(RoleNames.Admin);
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-3">
+        @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+        {
+            <img src="@Model.PhotoPath" alt="@Model.Name" class="pet-avatar-lg" />
+        }
+        else
+        {
+            <div class="pet-placeholder" style="width:84px;height:84px;font-size:2rem;">@Model.Name.Substring(0, 1).ToUpper()</div>
+        }
+        <div>
+            <h1 class="h3 fw-bold mb-1">@Model.Name</h1>
+            <p class="text-muted mb-1">@Model.Species &middot; @Model.Breed &middot; @Model.Gender</p>
+            <div class="small text-secondary">
+                Doğum: <strong>@Model.BirthDate.ToString("dd.MM.yyyy")</strong> &middot;
+                Kilo: <strong>@Model.WeightKg kg</strong> &middot;
+                Sahibi: <strong>@Model.Owner?.FullName</strong>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-outline-vet">
+            <i class="bi bi-shield-plus me-1"></i>Aşı Ekle
+        </a>
+        @if (!isVetOnly)
+        {
+            <a asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-vet">
+                <i class="bi bi-calendar-plus me-1"></i>Randevu Al
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Düzenle</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Notes))
+{
+    <div class="alert alert-light border mb-4">
+        <i class="bi bi-sticky text-success me-2"></i><strong>Notlar / Alerjiler:</strong> @Model.Notes
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-shield-plus text-success me-2"></i>Aşı Geçmişi ve Yaklaşan Dozlar</span>
+                <a asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id" class="btn btn-sm btn-outline-vet">+ Ekle</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Aşı</th>
+                            <th>Yapıldığı Tarih</th>
+                            <th>Sonraki Doz</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Vaccinations.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-4">Henüz aşı kaydı bulunmuyor.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var vac in Model.Vaccinations)
+                            {
+                                var isUpcoming = vac.NextDueDate.HasValue && vac.NextDueDate.Value >= today;
+                                var isOverdue = vac.NextDueDate.HasValue && vac.NextDueDate.Value < today;
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@vac.VaccineName</div>
+                                        @if (vac.Veterinarian != null)
+                                        {
+                                            <div class="text-muted">@vac.Veterinarian.Title @vac.Veterinarian.FullName</div>
+                                        }
+                                    </td>
+                                    <td>@vac.AdministeredDate.ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        @if (vac.NextDueDate.HasValue)
+                                        {
+                                            <span class="badge @(isOverdue ? "bg-danger" : (isUpcoming ? "bg-info text-dark" : "bg-secondary"))">
+                                                @vac.NextDueDate.Value.ToString("dd.MM.yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="Vaccinations" asp-action="Edit" asp-route-id="@vac.Id" class="btn btn-sm btn-outline-primary py-0 px-2">Düzenle</a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="bi bi-calendar2-heart text-success me-2"></i>Randevu ve Muayene Geçmişi
+            </div>
+            <div class="list-group list-group-flush">
+                @if (!Model.Appointments.Any())
+                {
+                    <div class="list-group-item text-center text-muted py-4 small">Henüz randevu kaydı bulunmuyor.</div>
+                }
+                else
+                {
+                    @foreach (var appt in Model.Appointments)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <a asp-controller="Appointments" asp-action="Details" asp-route-id="@appt.Id" class="fw-semibold text-decoration-none">
+                                    @appt.ClinicService?.Name
+                                </a>
+                                <span class="badge @TurkishHelper.GetStatusBadgeClass(appt.Status)">@TurkishHelper.GetStatusText(appt.Status)</span>
+                            </div>
+                            <div class="small text-muted mb-1">
+                                @appt.AppointmentDate.ToString("dd.MM.yyyy") @appt.StartTime.ToString(@"hh\:mm")-@appt.EndTime.ToString(@"hh\:mm")
+                                &middot; @appt.Veterinarian?.Title @appt.Veterinarian?.FullName
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(appt.ExaminationNote))
+                            {
+                                <div class="bg-light rounded p-2 small border-start border-3 border-success mt-2">
+                                    <strong>Muayene Notu:</strong> @appt.ExaminationNote
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
