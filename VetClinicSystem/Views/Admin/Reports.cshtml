@@ -1,0 +1,253 @@
+@{
+    ViewData["Title"] = "Raporlama (REST API + LINQ)";
+    var clinics = ViewBag.Clinics as List<Clinic> ?? [];
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-bar-chart-line text-success me-2"></i>Raporlama ve İstatistikler</h1>
+        <p class="text-muted mb-0">
+            Bu sayfa verileri doğrudan <strong>REST API</strong> uçlarından (<code>/api/reports/services</code> ve <code>/api/veterinarians</code>)
+            LINQ sorguları ve DTO formatında çekmektedir.
+        </p>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Klinik Filtresi</label>
+                <select id="filterClinic" class="form-select">
+                    <option value="">Tüm Klinikler</option>
+                    @foreach (var c in clinics)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Başlangıç Tarihi</label>
+                <input type="date" id="filterStart" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Bitiş Tarihi</label>
+                <input type="date" id="filterEnd" class="form-control" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="button" id="btnLoadReport" class="btn btn-vet flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i>API'den Rapor Getir
+                </button>
+                <button type="button" id="btnResetReport" class="btn btn-outline-secondary">Sıfırla</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card kpi-card">
+            <div class="card-body">
+                <div class="text-muted small">Filtrelenen Randevu Sayısı</div>
+                <div class="h3 fw-bold mb-0" id="statTotalCount">-</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card" style="border-left-color:#0284c7;">
+            <div class="card-body">
+                <div class="text-muted small">Onaylı &amp; Tamamlanan Ciro</div>
+                <div class="h3 fw-bold text-success mb-0" id="statTotalRevenue">-</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card" style="border-left-color:#7c3aed;">
+            <div class="card-body">
+                <div class="text-muted small">Son API Çağrısı</div>
+                <div class="small font-monospace text-truncate" id="statEndpointUrl">/api/reports/services</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">Hizmet Türüne Göre Randevu ve Ciro Tablosu</div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Hizmet</th>
+                            <th>Klinik</th>
+                            <th class="text-center">Toplam</th>
+                            <th class="text-center">Tamamlanan</th>
+                            <th class="text-center">Onaylı</th>
+                            <th class="text-end">Ciro</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <tr><td colspan="6" class="text-center py-4 text-muted">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-bold">Hizmet Bazlı Ciro Grafiği</div>
+            <div class="card-body d-flex align-items-center">
+                <canvas id="revenueChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold"><i class="bi bi-person-badge text-success me-1"></i>Veteriner Hekim API Sorgusu (<code>GET /api/veterinarians</code>)</span>
+        <div class="d-flex gap-2">
+            <input type="text" id="filterSpec" class="form-control form-control-sm" placeholder="Uzmanlık ara (örn: Cerrahi)" />
+            <button type="button" id="btnFilterVets" class="btn btn-sm btn-outline-vet">Filtrele</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Hekim</th>
+                    <th>Klinik</th>
+                    <th>Uzmanlık Alanları</th>
+                    <th>Verdiği Hizmetler</th>
+                </tr>
+            </thead>
+            <tbody id="vetsTableBody">
+                <tr><td colspan="4" class="text-center py-3 text-muted">Yükleniyor...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white fw-bold">
+        <i class="bi bi-code-slash text-success me-1"></i>Ham JSON DTO Yanıtı (Sunum / Hata Ayıklama)
+    </div>
+    <div class="card-body">
+        <pre id="rawJsonOutput" class="bg-dark text-light p-3 rounded small mb-0" style="max-height: 280px; overflow:auto;">Yükleniyor...</pre>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        let revenueChart = null;
+
+        async function loadServiceReport() {
+            const params = new URLSearchParams();
+            const clinicId = document.getElementById('filterClinic').value;
+            const start = document.getElementById('filterStart').value;
+            const end = document.getElementById('filterEnd').value;
+            if (clinicId) params.set('clinicId', clinicId);
+            if (start) params.set('startDate', start);
+            if (end) params.set('endDate', end);
+
+            const url = '/api/reports/services' + (params.toString() ? '?' + params.toString() : '');
+            document.getElementById('statEndpointUrl').textContent = 'GET ' + url;
+
+            const resp = await fetch(url);
+            const data = await resp.json();
+
+            if (!resp.ok) {
+                alert(data.message || 'Rapor yüklenemedi.');
+                return;
+            }
+
+            document.getElementById('statTotalCount').textContent = data.totalAppointmentCount;
+            document.getElementById('statTotalRevenue').textContent = Number(data.totalConfirmedRevenue).toLocaleString('tr-TR') + ' ₺';
+            document.getElementById('rawJsonOutput').textContent = JSON.stringify(data, null, 2);
+
+            const tbody = document.getElementById('reportTableBody');
+            if (!data.items || data.items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Seçilen kriterlere uygun kayıt bulunamadı.</td></tr>';
+            } else {
+                tbody.innerHTML = data.items.map(item => `
+                    <tr>
+                        <td><div class="fw-semibold">${item.serviceName}</div><small class="text-muted">${item.category}</small></td>
+                        <td class="small">${item.clinicName}</td>
+                        <td class="text-center"><span class="badge bg-secondary">${item.totalAppointments}</span></td>
+                        <td class="text-center"><span class="badge bg-success">${item.completedAppointments}</span></td>
+                        <td class="text-center"><span class="badge bg-primary">${item.approvedAppointments}</span></td>
+                        <td class="text-end fw-bold text-success">${Number(item.confirmedRevenue).toLocaleString('tr-TR')} ₺</td>
+                    </tr>
+                `).join('');
+            }
+
+            renderChart(data.items || []);
+        }
+
+        function renderChart(items) {
+            const ctx = document.getElementById('revenueChart');
+            if (revenueChart) revenueChart.destroy();
+            revenueChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: items.map(i => i.serviceName),
+                    datasets: [{
+                        label: 'Onaylı Ciro (₺)',
+                        data: items.map(i => i.confirmedRevenue),
+                        backgroundColor: 'rgba(15, 118, 110, 0.78)',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        async function loadVets() {
+            const params = new URLSearchParams();
+            const clinicId = document.getElementById('filterClinic').value;
+            const spec = document.getElementById('filterSpec').value.trim();
+            if (clinicId) params.set('clinicId', clinicId);
+            if (spec) params.set('specialization', spec);
+
+            const url = '/api/veterinarians' + (params.toString() ? '?' + params.toString() : '');
+            const resp = await fetch(url);
+            const vets = await resp.json();
+
+            const tbody = document.getElementById('vetsTableBody');
+            if (!vets || vets.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-3 text-muted">Kriterlere uygun hekim bulunamadı.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = vets.map(v => `
+                <tr>
+                    <td class="fw-semibold">${v.title} ${v.fullName}</td>
+                    <td class="small">${v.clinicName}</td>
+                    <td>${v.specializations}</td>
+                    <td class="small">${(v.services || []).join(', ')}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('btnLoadReport').addEventListener('click', () => { loadServiceReport(); loadVets(); });
+        document.getElementById('btnFilterVets').addEventListener('click', loadVets);
+        document.getElementById('btnResetReport').addEventListener('click', () => {
+            document.getElementById('filterClinic').value = '';
+            document.getElementById('filterStart').value = '';
+            document.getElementById('filterEnd').value = '';
+            document.getElementById('filterSpec').value = '';
+            loadServiceReport();
+            loadVets();
+        });
+
+        loadServiceReport();
+        loadVets();
+    </script>
+}
